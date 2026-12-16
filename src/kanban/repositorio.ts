@@ -44,6 +44,8 @@ export interface CamposCard {
   pr_url?: string;
   arquivos?: string[];
   arquivos_adicionar?: string[];
+  /** E-mail de um usuário ativo que passa a ser o responsável. */
+  responsavel?: string;
 }
 
 export class Repositorio {
@@ -91,14 +93,33 @@ export class Repositorio {
     const mudou = (Object.keys(novo) as (keyof typeof novo)[]).filter(
       (k) => JSON.stringify(novo[k]) !== JSON.stringify(atual[k]),
     );
-    if (mudou.length === 0) return atual;
+    const novoResp = campos.responsavel !== undefined ? await this.usuarioAtivo(campos.responsavel) : null;
+    const trocaResp = novoResp !== null && novoResp.id !== atual.responsavel_id;
+    if (mudou.length === 0 && !trocaResp) return atual;
     await this.banco.query(
       `UPDATE card SET titulo = $2, objetivo = $3, contexto = $4, repo = $5, branch = $6, pr_url = $7,
-              arquivos = $8, atualizado_em = now() WHERE id = $1`,
-      [id, novo.titulo, novo.objetivo, novo.contexto, novo.repo, novo.branch, novo.pr_url, novo.arquivos],
+              arquivos = $8, responsavel_id = $9, atualizado_em = now() WHERE id = $1`,
+      [
+        id, novo.titulo, novo.objetivo, novo.contexto, novo.repo, novo.branch, novo.pr_url, novo.arquivos,
+        trocaResp ? novoResp.id : atual.responsavel_id,
+      ],
     );
-    await this.registrar(id, usuarioId, 'atualizado', null, null, `Campos: ${mudou.join(', ')}`);
+    const nota = [
+      mudou.length ? `Campos: ${mudou.join(', ')}` : '',
+      trocaResp ? `Responsável: ${atual.responsavel} → ${novoResp.nome}` : '',
+    ].filter(Boolean).join('; ');
+    await this.registrar(id, usuarioId, 'atualizado', null, null, nota);
     return this.buscar(id);
+  }
+
+  /** Usuário ativo pelo e-mail; erro se não existir ou estiver desativado. */
+  private async usuarioAtivo(email: string): Promise<{ id: number; nome: string }> {
+    const { rows } = await this.banco.query<{ id: number; nome: string }>(
+      'SELECT id, nome FROM usuario WHERE lower(email) = $1 AND ativo',
+      [email.trim().toLowerCase()],
+    );
+    if (!rows[0]) throw new ErroRegra(`Não há usuário ativo com o e-mail ${email.trim()}.`);
+    return rows[0];
   }
 
   /** Muda o status. Quem põe o card "Em andamento" vira o responsável. */
