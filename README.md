@@ -25,7 +25,7 @@ no mesmo arquivo (ou numa pasta que o contém).
 | `quadro` | Cards agrupados por status (filtros: projeto, responsável) |
 | `ver_card` | Todos os dados de um card |
 | `criar_card` | Cria um card (responsável = quem está conectado) |
-| `atualizar_card` | Muda dados do card (título, contexto, repo, branch, PR, arquivos) |
+| `atualizar_card` | Muda dados do card (título, objetivo, contexto, repo, branch, PR, arquivos) ou passa para outro responsável pelo e-mail, sem mudar o status |
 | `mover_card` | Muda o status |
 | `verificar_conflito` | Antes de editar: há outra pessoa nesses arquivos? |
 | `historico` | Quem criou, moveu ou atualizou o card, e quando |

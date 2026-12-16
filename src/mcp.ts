@@ -102,7 +102,8 @@ export function criarServidorMcp(repo: Repositorio): McpServer {
     {
       title: 'Atualizar card',
       description:
-        'Muda dados do card (não o status). "arquivos" substitui a lista; "arquivos_adicionar" soma à lista atual.',
+        'Muda dados do card (não o status). "arquivos" substitui a lista; "arquivos_adicionar" soma à lista atual. ' +
+        '"responsavel" (e-mail de um usuário ativo) passa o card para outra pessoa sem mudar o status.',
       inputSchema: {
         id: z.number().int().positive(),
         titulo: z.string().min(3).max(200).optional(),
@@ -113,6 +114,7 @@ export function criarServidorMcp(repo: Repositorio): McpServer {
         pr_url: z.string().max(300).optional(),
         arquivos: arquivosSchema.optional(),
         arquivos_adicionar: arquivosSchema.optional(),
+        responsavel: z.string().email().max(200).optional().describe('E-mail do novo responsável'),
       },
     },
     async ({ id, ...campos }, extra) =>

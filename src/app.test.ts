@@ -213,8 +213,21 @@ describe.skipIf(!ATIVO)('kanban-mcp de ponta a ponta', () => {
     const assumido = await beto.chamar('mover_card', { id, status: 'em_andamento' });
     expect(assumido.texto).toContain('Responsável: Beto');
 
+    // Beto passa o card de volta para a Ana sem mudar o status.
+    const semUsuario = await beto.chamar('atualizar_card', { id, responsavel: 'ninguem@exemplo.com' });
+    expect(semUsuario.erro).toBe(true);
+    expect(semUsuario.texto).toContain('Não há usuário ativo');
+    const passado = await beto.chamar('atualizar_card', { id, responsavel: 'ANA@exemplo.com' });
+    expect(passado.erro).toBe(false);
+    expect(passado.texto).toContain('Responsável: Ana');
+    expect(passado.texto).toContain('Em andamento');
+    // Agora o card é da Ana: para o Beto, os arquivos dele voltam a dar conflito.
+    const deNovo = await beto.chamar('verificar_conflito', { repo: 'fulano/demo-api', arquivos: ['pom.xml'] });
+    expect(deNovo.texto).toContain('CONFLITO');
+
     const hist = await ana.chamar('historico', { id });
     expect(hist.texto).toMatch(/Ana: criou em Em andamento[\s\S]*Ana: Em andamento → Impedido \(falta publicação\)[\s\S]*Beto:/);
+    expect(hist.texto).toContain('Beto: atualizou (Responsável: Beto → Ana)');
 
     await ana.fechar();
     await beto.fechar();
